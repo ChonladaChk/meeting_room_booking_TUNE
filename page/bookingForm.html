@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+
+    <script defer src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>เพิ่มการจองห้องประชุม</title>
+    <style>
+        * {
+            font-family: 'Prompt', sans-serif;
+        }
+
+        :root {
+            --fc-border-color: #fce7f3;
+            --fc-button-bg-color: #be185d;
+            --fc-button-border-color: #be185d;
+            --fc-button-hover-bg-color: #ec4899;
+            --fc-button-hover-border-color: #ec4899;
+            --fc-button-active-bg-color: #9d174d;
+            --fc-today-bg-color: #fdf2f8;
+        }
+
+        .fc {
+            font-family: 'Prompt', sans-serif;
+        }
+
+        .fc-toolbar-title {
+            color: #be185d !important;
+            font-size: 1.2rem !important;
+            font-weight: 700;
+        }
+
+        .fc-daygrid-day-number {
+            text-decoration: none !important;
+            color: #4b5563;
+        }
+
+        .today-highlight .fc-daygrid-day-frame {
+            background-color: #fbb6ce !important;
+            border-radius: 8px;
+        }
+
+        .today-highlight .fc-daygrid-day-number {
+            color: #be185d !important;
+            font-weight: bold;
+        }
+
+        .fc-daygrid-day-top {
+            align-items: center !important;
+            justify-content: center !important;
+            padding-top: 4px;
+        }
+
+        .selected-day .fc-daygrid-day-frame {
+            background-color: #be185d !important;
+            border-radius: 8px;
+        }
+
+        .selected-day .fc-daygrid-day-number {
+            color: white !important;
+        }
+
+        .time-slot {
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+
+        .time-slot:hover:not(.booked):not(.disabled) {
+            background-color: #ec4899 !important;
+            color: white;
+        }
+
+        .time-slot.selected {
+            background-color: #be185d !important;
+            color: white !important;
+            font-weight: 600;
+        }
+
+        .time-slot.booked {
+            text-decoration: line-through;
+            color: #9ca3af;
+            background-color: #f3f4f6 !important;
+            cursor: not-allowed;
+        }
+
+        .time-slot.disabled {
+            color: #d1d5db;
+            background-color: #f9fafb !important;
+            cursor: not-allowed;
+        }
+
+        .form-input:focus {
+            border-color: #ec4899 !important;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(236, 72, 153, 0.2);
+        }
+
+        .room-card {
+            transition: all 0.2s ease;
+        }
+
+        .room-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .room-card.active {
+            border-color: #be185d !important;
+            background-color: #fdf2f8 !important;
+            box-shadow: 0 0 0 2px #be185d;
+        }
+
+        .step-section {
+            display: none;
+        }
+
+        .step-section.visible {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+
+    <nav class="bg-white flex justify-center border-b w-full h-fit sticky top-0 z-50">
+        <div class="container w-11/12  mx-auto py-2 flex justify-between items-center">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div>
+                    <div class="text-base sm:text-xl font-bold text-pink-800 leading-tight">TUNE Meeting Room</div>
+                    <div class="text-[10px] sm:text-sm text-gray-500 leading-tight">Booking System</div>
+                </div>
+            </div>
+
+            <div class="flex gap-2 sm:gap-3">
+                <a href="../index.html"
+                    class="flex items-center justify-center hover:bg-gray-200 bg-gray-100 py-2 px-3 sm:px-5 rounded-xl text-sm font-medium transition">
+                    <span class="text-base">🗓️</span>
+                    <span class="hidden sm:inline sm:ml-2">Calendar</span>
+                </a>
+                <a href="bookingForm.html"
+                    class="flex items-center justify-center bg-pink-700 hover:bg-pink-600 text-white py-2 px-3 sm:px-5 rounded-xl text-sm font-medium transition shadow-sm">
+                    <span class="text-base font-bold">+</span>
+                    <span class="hidden sm:inline sm:ml-1">New Booking</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+
+
+    <div class="container mx-auto p-4 max-w-4xl">
+        <!-- Header -->
+        <div class="flex gap-4 items-center border border-gray-200 rounded-xl p-4 bg-white shadow-sm mb-5">
+            <a href="../index.html" class="text-2xl hover:bg-pink-50 rounded-lg p-2 transition">←</a>
+            <div>
+                <div class="text-xl font-bold text-gray-800">เพิ่มการจองห้องประชุม</div>
+                <div class="text-sm text-gray-500">ระบบสำหรับจองห้องประชุม โปรดกรอกข้อมูลให้ครบถ้วน</div>
+            </div>
+        </div>
+
+        <!-- Step Indicator -->
+        <div class="flex items-center justify-center my-6">
+            <div id="step-circle-1"
+                class="rounded-full h-10 w-10 bg-pink-500 border-2 border-pink-500 flex items-center justify-center text-white font-bold text-sm">
+                1</div>
+            <div id="step-line-1" class="w-24 sm:w-32 h-1 bg-gray-300 transition-colors duration-300"></div>
+            <div id="step-circle-2"
+                class="rounded-full h-10 w-10 bg-gray-200 border-2 border-gray-300 flex items-center justify-center text-gray-400 font-bold text-sm">
+                2</div>
+            <div id="step-line-2" class="w-24 sm:w-32 h-1 bg-gray-300 transition-colors duration-300"></div>
+            <div id="step-circle-3"
+                class="rounded-full h-10 w-10 bg-gray-200 border-2 border-gray-300 flex items-center justify-center text-gray-400 font-bold text-sm">
+                3</div>
+            <div id="step-line-3" class="w-24 sm:w-32 h-1 bg-gray-300 transition-colors duration-300"></div>
+            <div id="step-circle-4"
+                class="rounded-full h-10 w-10 bg-gray-200 border-2 border-gray-300 flex items-center justify-center text-gray-400 font-bold text-sm">
+                4</div>
+        </div>
+
+        <!-- Step 1: Select Room -->
+        <div id="section-1" class="step-section visible bg-white border border-gray-200 rounded-xl p-5 shadow-sm mb-4">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">1. เลือกห้องประชุม</h2>
+            <div id="roomCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Step 2: Select Date -->
+        <div id="section-2" class="step-section bg-white border border-gray-200 rounded-xl p-5 shadow-sm mb-4">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">2. เลือกวันที่</h2>
+            <div id="calendar" class="max-w-md mx-auto"></div>
+            <div id="selectedDateDisplay" class="text-center mt-3 text-pink-700 font-semibold hidden"></div>
+        </div>
+
+        <!-- Step 3: Select Time -->
+        <div id="section-3" class="step-section bg-white border border-gray-200 rounded-xl p-5 shadow-sm mb-4">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">3. เลือกเวลา</h2>
+            <div class="bg-gray-50 rounded-xl p-4 mb-4">
+                <div class="text-sm font-semibold text-gray-700 mb-3">🕑 เวลาเริ่มต้น</div>
+                <div id="startTimeSlots" class="grid grid-cols-5 sm:grid-cols-7 lg:grid-cols-9 gap-2"></div>
+            </div>
+            <div id="endTimeContainer" class="bg-gray-50 rounded-xl p-4 hidden">
+                <div class="text-sm font-semibold text-gray-700 mb-3">🕑 เวลาสิ้นสุด</div>
+                <div id="endTimeSlots" class="grid grid-cols-5 sm:grid-cols-7 lg:grid-cols-9 gap-2"></div>
+            </div>
+        </div>
+
+        <!-- Step 4: Details -->
+        <div id="section-4" class="step-section bg-white border border-gray-200 rounded-xl p-5 shadow-sm mb-4">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">4. รายละเอียดการจอง</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                <div>
+                    <label class="text-sm text-gray-600">ชื่อผู้จองห้องประชุม <span
+                            class="text-red-500">*</span></label>
+                    <input id="inputName" type="text" placeholder="เช่น คุณสมชาย รักเรียน"
+                        class="form-input border border-pink-200 w-full p-2.5 rounded-lg mt-1 text-sm">
+                </div>
+                <div>
+                    <label class="text-sm text-gray-600">เบอร์โทรศัพท์ <span class="text-red-500">*</span></label>
+                    <input id="inputTel" type="tel" maxlength="10" placeholder="เช่น 0812345678"
+                        class="form-input border border-pink-200 w-full p-2.5 rounded-lg mt-1 text-sm">
+                </div>
+                <div>
+                    <label class="text-sm text-gray-600">จำนวนผู้เข้าร่วม <span class="text-red-500">*</span></label>
+                    <input id="inputPeople" type="number" min="1" max="9999" placeholder="เช่น 50"
+                        oninput="checkBookingCapacity()"
+                        class="form-input border border-pink-200 w-full p-2.5 rounded-lg mt-1 text-sm">
+                    <div id="capacityWarning" class="hidden mt-2 text-red-600 text-xs font-medium"></div>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-600">วัตถุประสงค์ <span class="text-red-500">*</span></label>
+                    <select id="selectPurpose" onchange="toggleCustomPurpose()"
+                        class="form-input border border-pink-200 w-full p-2.5 rounded-lg mt-1 text-sm bg-white">
+                        <option value="" disabled selected hidden>-- เลือกวัตถุประสงค์ --</option>
+                        <option value="ประชุมกลุ่มสาระการเรียนรู้">ประชุมกลุ่มสาระการเรียนรู้</option>
+                        <option value="ประชุมกลุ่มงาน">ประชุมกลุ่มงาน</option>
+                        <option value="ประชุมนักเรียน">ประชุมนักเรียน</option>
+                        <option value="จัดการอบรม">จัดการอบรม</option>
+                        <option value="ใช้ในการประเมิน">ใช้ในการประเมิน</option>
+                        <option value="ใช้ในการจัดการเรียนการสอน">ใช้ในการจัดการเรียนการสอน</option>
+                        <option value="other">อื่นๆ (โปรดระบุ)</option>
+                    </select>
+                    <input id="inputPurpose" type="text" placeholder="ระบุวัตถุประสงค์อื่นๆ"
+                        class="form-input border border-pink-200 w-full p-2.5 rounded-lg mt-2 text-sm hidden">
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div id="bookingSummary" class="bg-pink-50 rounded-xl p-4 mb-5">
+                <div class="text-base font-semibold text-pink-800 mb-2">📋 สรุปการจอง</div>
+                <div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                    <span class="text-gray-500">ห้องประชุม :</span><span id="sumRoom"
+                        class="text-gray-800 font-medium">-</span>
+                    <span class="text-gray-500">วันที่ :</span><span id="sumDate"
+                        class="text-gray-800 font-medium">-</span>
+                    <span class="text-gray-500">เวลา :</span><span id="sumTime"
+                        class="text-gray-800 font-medium">-</span>
+                </div>
+            </div>
+
+            <button onclick="confirmBooking()"
+                class="w-full bg-pink-600 hover:bg-pink-700 text-white p-3 rounded-lg font-medium transition text-sm">🗓️
+                ยืนยันการจอง</button>
+        </div>
+    </div>
+
+    <script>
+        const rooms = [
+            { id: 1, name: "หอประชุมชมพูชานัย", capacity: 3000 },
+            { id: 2, name: "ห้องประชุมบุญรักษา", capacity: 20 },
+            { id: 3, name: "ห้องประชุมศรีพรหม", capacity: 35 },
+            { id: 4, name: "ห้องโสตทัศนศึกษา", capacity: 150 },
+            { id: 5, name: "ห้องต้นคูณ", capacity: 999 }
+        ];
+
+        function toggleCustomPurpose() {
+            const select = document.getElementById('selectPurpose');
+            const input = document.getElementById('inputPurpose');
+            if (select.value === 'other') {
+                input.classList.remove('hidden');
+                input.focus();
+            } else {
+                input.classList.add('hidden');
+            }
+        }
+
+        function checkBookingCapacity() {
+            const people = parseInt(document.getElementById('inputPeople').value) || 0;
+            const warning = document.getElementById('capacityWarning');
+            if (!selectedRoomId || people <= 0) { warning.classList.add('hidden'); return; }
+            const room = rooms.find(r => r.id === selectedRoomId);
+            if (!room) return;
+            // ห้องชมพูชานัย (id=1) รองรับ 150+ ไม่จำกัดบน, ห้องต้นคูณ (capacity=999) ไม่ระบุจำนวนคน
+            if (room.capacity === 999 || room.id === 1) { warning.classList.add('hidden'); return; }
+            if (people > room.capacity) {
+                warning.textContent = `⚠️ จำนวนผู้เข้าร่วม (${people} คน) เกินความจุของห้อง ${room.name} (รองรับ ${room.capacity} คน)`;
+                warning.classList.remove('hidden');
+            } else {
+                warning.classList.add('hidden');
+            }
+        }
+
+        const allTimes = [];
+        for (let h = 7; h < 20; h++) {
+            allTimes.push(`${String(h).padStart(2, '0')}:00`);
+            allTimes.push(`${String(h).padStart(2, '0')}:30`);
+        }
+        allTimes.push('20:00');
+
+        let selectedRoomId = null;
+        let selectedDate = '';
+        let selectedStartTime = '';
+        let selectedEndTime = '';
+        let bookedSlots = [];
+        let calendar;
+
+        // ============ STEP INDICATOR ============
+        function updateStepIndicator(activeStep) {
+            for (let i = 1; i <= 4; i++) {
+                const circle = document.getElementById(`step-circle-${i}`);
+                if (i <= activeStep) {
+                    circle.className = 'rounded-full h-10 w-10 bg-pink-500 border-2 border-pink-500 flex items-center justify-center text-white font-bold text-sm transition-colors duration-300';
+                } else {
+                    circle.className = 'rounded-full h-10 w-10 bg-gray-200 border-2 border-gray-300 flex items-center justify-center text-gray-400 font-bold text-sm transition-colors duration-300';
+                }
+            }
+            for (let i = 1; i <= 3; i++) {
+                const line = document.getElementById(`step-line-${i}`);
+                line.className = i < activeStep
+                    ? 'w-24 sm:w-32 h-1 bg-pink-400 transition-colors duration-300'
+                    : 'w-24 sm:w-32 h-1 bg-gray-300 transition-colors duration-300';
+            }
+        }
+
+        function showStep(step) {
+            for (let i = 1; i <= 4; i++) {
+                const section = document.getElementById(`section-${i}`);
+                if (i <= step) section.classList.add('visible');
+                else section.classList.remove('visible');
+            }
+            updateStepIndicator(step);
+            // Scroll to new section
+            setTimeout(() => {
+                document.getElementById(`section-${step}`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+
+        // ============ STEP 1: ROOMS ============
+        function renderRoomCards() {
+            document.getElementById('roomCards').innerHTML = rooms.map((r, idx) => `
+        <div onclick="selectRoom(${r.id})" id="room-${r.id}" class="room-card border rounded-xl p-4 bg-white border-gray-200 hover:shadow-md cursor-pointer">
+            <div class="flex justify-between items-center mb-2"><div class="w-9 h-9 rounded-full bg-pink-100 border-2 border-pink-300 flex items-center justify-center text-pink-600 font-bold text-sm">${idx + 1}</div><div id="badge-${r.id}"></div></div>
+            <div class="text-base font-semibold text-pink-700">${r.name}</div>
+            <div class="text-xs text-gray-500 mt-1">👥 ${r.capacity === 999 ? 'ไม่ระบุจำนวนคน' : `รองรับ ${r.capacity} คน`}</div>
+        </div>`).join('');
+        }
+
+
+        function selectRoom(id) {
+            selectedRoomId = id;
+            selectedDate = '';
+            selectedStartTime = '';
+            selectedEndTime = '';
+            document.querySelectorAll('.room-card').forEach(el => el.classList.remove('active'));
+            document.getElementById(`room-${id}`).classList.add('active');
+            updateSummary();
+            showStep(2);
+            if (calendar) calendar.render();
+        }
+
+        // ============ STEP 2: CALENDAR ============
+        function getTodayStr() {
+            const t = new Date(), o = t.getTimezoneOffset() * 60000;
+            return (new Date(t - o)).toISOString().split('T')[0];
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            renderRoomCards();
+
+            calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+                initialView: 'dayGridMonth', height: 'auto',
+                validRange: { start: new Date() },
+                dayCellClassNames: function (arg) {
+                    let c = [];
+                    if (arg.dateStr === getTodayStr()) c.push('today-highlight');
+                    if (arg.dateStr === selectedDate) c.push('selected-day');
+                    return c;
+                },
+                dateClick: function (info) {
+                    selectedDate = info.dateStr;
+                    selectedStartTime = '';
+                    selectedEndTime = '';
+                    document.querySelectorAll('.selected-day').forEach(el => el.classList.remove('selected-day'));
+                    info.dayEl.classList.add('selected-day');
+                    const d = new Date(info.dateStr);
+                    const days = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+                    const months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+                    const dateText = `วัน${days[d.getDay()]}ที่ ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
+                    document.getElementById('selectedDateDisplay').textContent = `📅 ${dateText}`;
+                    document.getElementById('selectedDateDisplay').classList.remove('hidden');
+                    updateSummary();
+                    fetchBookedSlots();
+                    showStep(3);
+                }
+            });
+            calendar.render();
+        });
+
+        // ============ STEP 3: TIME SLOTS ============
+        function fetchBookedSlots() {
+            if (!selectedRoomId || !selectedDate) return;
+            fetch('../server/getBookings.php', {
+                method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `room_id=${selectedRoomId}&date=${selectedDate}`
+            }).then(r => r.json()).then(data => {
+                bookedSlots = [];
+                if (data.success && data.bookings) {
+                    data.bookings.forEach(b => {
+                        let st = b.start_hour, en = b.end_hour;
+                        for (let t = st; t < en; t += 0.5) {
+                            const hh = String(Math.floor(t)).padStart(2, '0');
+                            const mm = t % 1 === 0 ? '00' : '30';
+                            bookedSlots.push(`${hh}:${mm}`);
+                        }
+                    });
+                }
+                renderStartTimeSlots();
+            }).catch(() => renderStartTimeSlots());
+        }
+
+        function renderStartTimeSlots() {
+            const container = document.getElementById('startTimeSlots');
+            container.innerHTML = allTimes.map(t => {
+                const isBooked = bookedSlots.includes(t);
+                const cls = isBooked ? 'time-slot booked' : 'time-slot';
+                const onclick = isBooked ? '' : `onclick="selectStartTime('${t}')"`;
+                return `<div ${onclick} class="${cls} bg-pink-50 text-center rounded-lg p-2 text-sm">${t}</div>`;
+            }).join('');
+            document.getElementById('endTimeContainer').classList.add('hidden');
+        }
+
+        function selectStartTime(time) {
+            selectedStartTime = time;
+            selectedEndTime = '';
+            // Highlight selected
+            document.querySelectorAll('#startTimeSlots .time-slot').forEach(el => el.classList.remove('selected'));
+            document.querySelectorAll('#startTimeSlots .time-slot').forEach(el => {
+                if (el.textContent.trim() === time) el.classList.add('selected');
+            });
+            renderEndTimeSlots();
+            updateSummary();
+        }
+
+        function renderEndTimeSlots() {
+            const container = document.getElementById('endTimeSlots');
+            document.getElementById('endTimeContainer').classList.remove('hidden');
+            const startIdx = allTimes.indexOf(selectedStartTime);
+
+            // Find the first booked slot AFTER the selected start time
+            // End time cannot go past this point
+            let maxEndIdx = allTimes.length; // default: can go to the end
+            for (let i = startIdx + 1; i < allTimes.length; i++) {
+                if (bookedSlots.includes(allTimes[i])) {
+                    maxEndIdx = i; // can select UP TO this index (as end time), but not beyond
+                    break;
+                }
+            }
+
+            container.innerHTML = allTimes.map((t, idx) => {
+                const isBefore = idx <= startIdx;
+                const isPastBooked = idx > maxEndIdx; // beyond the first booked slot
+                const isBooked = bookedSlots.includes(t);
+                let cls = 'time-slot';
+                let onclick = '';
+                if (isBefore || isPastBooked) {
+                    cls += ' disabled';
+                } else if (isBooked) {
+                    cls += ' disabled'; // the booked slot itself is also not selectable as end
+                } else {
+                    onclick = `onclick="selectEndTime('${t}')"`;
+                }
+                return `<div ${onclick} class="${cls} bg-pink-50 text-center rounded-lg p-2 text-sm">${t}</div>`;
+            }).join('');
+            setTimeout(() => {
+                document.getElementById('endTimeContainer').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        function selectEndTime(time) {
+            selectedEndTime = time;
+            document.querySelectorAll('#endTimeSlots .time-slot').forEach(el => el.classList.remove('selected'));
+            document.querySelectorAll('#endTimeSlots .time-slot').forEach(el => {
+                if (el.textContent.trim() === time) el.classList.add('selected');
+            });
+            updateSummary();
+            showStep(4);
+        }
+
+        // ============ SUMMARY ============
+        function updateSummary() {
+            const room = rooms.find(r => r.id === selectedRoomId);
+            document.getElementById('sumRoom').textContent = room ? room.name : '-';
+            if (selectedDate) {
+                const d = new Date(selectedDate);
+                const days = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+                const months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+                document.getElementById('sumDate').textContent = `วัน${days[d.getDay()]}ที่ ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
+            } else {
+                document.getElementById('sumDate').textContent = '-';
+            }
+            document.getElementById('sumTime').textContent = (selectedStartTime && selectedEndTime) ? `${selectedStartTime} น. - ${selectedEndTime} น.` : '-';
+        }
+
+        // ============ CONFIRM ============
+        function confirmBooking() {
+            const name = document.getElementById('inputName').value.trim();
+            const tel = document.getElementById('inputTel').value.trim();
+            const people = document.getElementById('inputPeople').value;
+            const selectPurpose = document.getElementById('selectPurpose').value;
+            const purpose = selectPurpose === 'other' ? document.getElementById('inputPurpose').value.trim() : selectPurpose;
+
+            if (!selectedRoomId) { alert('กรุณาเลือกห้องประชุม'); return; }
+            if (!purpose) { alert('กรุณาระบุวัตถุประสงค์'); return; }
+            if (!selectedDate) { alert('กรุณาเลือกวันที่'); return; }
+            if (!selectedStartTime || !selectedEndTime) { alert('กรุณาเลือกเวลา'); return; }
+            if (!name) { alert('กรุณากรอกชื่อผู้จอง'); return; }
+            if (!tel || tel.length !== 10) { alert('กรุณากรอกเบอร์โทร 10 หลัก'); return; }
+            if (!people || people < 1) { alert('กรุณากรอกจำนวนคน'); return; }
+            const selectedRoom = rooms.find(r => r.id === selectedRoomId);
+            // ห้องชมพูชานัย (id=1) รองรับ 150+ (ไม่จำกัดบน), ห้องต้นคูณ (capacity=999) ไม่ระบุจำนวนคน
+            if (selectedRoom && selectedRoom.capacity !== 999 && selectedRoom.id !== 1 && parseInt(people) > selectedRoom.capacity) {
+                document.getElementById('capacityWarning').textContent = `⚠️ จำนวนผู้เข้าร่วม (${people} คน) เกินความจุของห้อง (${selectedRoom.capacity} คน) กรุณาเลือกห้องอื่นหรือลดจำนวนคน`;
+                document.getElementById('capacityWarning').classList.remove('hidden');
+                return;
+            }
+
+            const body = `room_id=${selectedRoomId}&date=${selectedDate}&start_time=${selectedStartTime}:00&end_time=${selectedEndTime}:00&booked_by=${encodeURIComponent(name)}&tel=${encodeURIComponent(tel)}&people=${people}&purpose=${encodeURIComponent(purpose)}`;
+
+            fetch('../server/saveBooking.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: body
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    alert('✅ จองห้องประชุมสำเร็จ!\n\n⚠️ หมายเหตุ: การจองนี้ไม่สามารถยกเลิกได้ \n\nหากต้องการยกเลิก กรุณาติดต่อเจ้าหน้าที่');
+                    window.location.href = '../index.html';
+                } else {
+                    alert('❌ ' + data.message);
+                }
+            }).catch(err => {
+                alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+                console.error(err);
+            });
+        }
+    </script>
+</body>
+
+</html>
